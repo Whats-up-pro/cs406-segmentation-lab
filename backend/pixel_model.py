@@ -68,9 +68,16 @@ def _load_model(path_string: str, modified_ns: int, size: int) -> dict:
     return model
 
 
+def _model_path(model_path):
+    if model_path or os.environ.get('PIXEL_MODEL_PATH'):
+        return Path(model_path or os.environ['PIXEL_MODEL_PATH']).expanduser().resolve()
+    if os.environ.get('SEGMENTATION_RESULTS_DIR'):
+        return Path(os.environ['SEGMENTATION_RESULTS_DIR']).expanduser().resolve() / 'pixel_classifier/model.json'
+    return DEFAULT_MODEL_PATH
+
+
 def load_pixel_model(model_path: Path | None = None) -> dict:
-    """Lazy load with schema validation; a replaced file invalidates the cache."""
-    path = Path(model_path or os.environ.get('PIXEL_MODEL_PATH') or DEFAULT_MODEL_PATH).resolve()
+    path = _model_path(model_path)
     stat = path.stat()
     return _load_model(str(path), stat.st_mtime_ns, stat.st_size)
 
@@ -87,7 +94,7 @@ def predict_pixel_model(image: Image.Image, model_path: Path | None = None) -> n
 
 def pixel_model_status(model_path: Path | None = None) -> dict:
     """Describe model availability and recorded training provenance without sklearn."""
-    path = Path(model_path or os.environ.get('PIXEL_MODEL_PATH') or DEFAULT_MODEL_PATH)
+    path = _model_path(model_path)
     status = {'name': 'Supervised pixel logistic regression', 'model_found': path.is_file(),
               'checkpoint_found': path.is_file(), 'inference_ready': False,
               'model_name': path.name, 'error': None}

@@ -101,6 +101,14 @@ def verified_cases(directory, evaluation):
 
 
 def prepare(args):
+    canonical = ROOT/'docs/report-completion.md'
+    path = args.output.resolve() if args.output else canonical
+    manifest_path = (ROOT/'output/completion/report-source-manifest.json'
+                     if path == canonical else path.with_suffix('.manifest.json'))
+    if path == canonical and path.is_file() and manifest_path.is_file():
+        existing = json.loads(manifest_path.read_text(encoding='utf-8'))
+        if existing.get('editorial_revision'):
+            raise FileExistsError('The final report was edited. Use --output to generate a separate comparison draft.')
     original = ROOT/'docs/report.md'
     text = original.read_text(encoding='utf-8')
     text = text.replace('**So sánh phương pháp xử lý ảnh truyền thống, mô hình Logistic và TransUNet**',
@@ -133,13 +141,13 @@ def prepare(args):
         raise ValueError('Source image split provenance is not verified')
     old_start = text.index('Một nguồn ứng viên là MEDIQA-MAGIC')
     old_end = text.index('### 3.2.', old_start)
-    text = text[:old_start]+'''Đối chiếu ngày 19/11/2026 xác định quan hệ với ảnh nguồn DermaVQA được ban tổ chức MEDIQA-MAGIC liên kết: hợp 2.179 ảnh train và 295 ảnh test cục bộ bằng đúng toàn bộ 2.474 ID ảnh train của kho nguồn; 157 ID validation cũng khớp toàn bộ validation nguồn. Không có ID nào trong 314 ảnh test chính thức xuất hiện ở dữ liệu cục bộ. Việc ghép được kiểm tra độc lập qua danh mục query, ánh xạ encounter và central directory của ZIP công khai [7](https://www.imageclef.org/2025/medical/mediqa), [8](https://github.com/wyim/ImageCLEF-MAGIC-2025), [9](https://osf.io/p8bfu).
+    text = text[:old_start]+'''Đối chiếu ngày 19/11/2026 xác định quan hệ với ảnh nguồn DermaVQA được ban tổ chức MEDIQA-MAGIC liên kết: hợp 2.179 ảnh train và 295 ảnh test cục bộ bằng đúng toàn bộ 2.474 ID ảnh train của kho nguồn; 157 ID validation cũng khớp toàn bộ validation nguồn. Không có ID nào trong 314 ảnh test chính thức xuất hiện ở dữ liệu cục bộ. Việc ghép được kiểm tra độc lập qua danh mục query, ánh xạ encounter và central directory của ZIP công khai [6](https://www.imageclef.org/2025/medical/mediqa), [7](https://github.com/wyim/ImageCLEF-MAGIC-2025), [8](https://osf.io/p8bfu).
 
 Cả 2.631 ảnh cục bộ khớp kích thước byte và CRC32 của thành viên ZIP nguồn. CRC32 không thay thế SHA-256 mật mã cho từng ảnh; toàn bộ ZIP nguồn không được tải lại để băm. Bản kê có URL, revision, hash và ID đối chiếu nằm tại `results/completion/provenance`. Bởi vậy, tập test 295 ảnh là cách chia nội bộ từ ảnh train của nguồn, không phải tập test leaderboard. Điểm cuộc thi của Anastasia không được coi là kết quả của đồ án hoặc bằng chứng checkpoint đã được cung cấp là bản đoạt giải.
 
 Giấy phép bản ảnh DermaVQA 2024 trên OSF khai báo CC BY 4.0. Quan hệ trên xác minh ảnh và split nguồn; chưa xác minh phép tạo một mask train/valid cục bộ từ các annotation gốc, điều kiện tài nguyên segmentation năm 2025 hoặc lịch sử checkpoint. Chú thích công bố mô tả vùng vấn đề da liễu; foreground trong triển khai được xác định bằng pixel nhãn khác 0. Phương pháp hiện tại chỉ dùng ảnh RGB, không đưa query, phản hồi hoặc thông tin lâm sàng bằng văn bản vào mô hình.
 
-Quy trình công bố của DermaVQA-DAS dùng một nhóm bốn medical annotators để cung cấp ba mask cho mỗi ảnh, đánh dấu vùng vấn đề có liên quan lâm sàng [13](https://arxiv.org/html/2512.24340v2). Hai bác sĩ da liễu thiết kế schema DAS; không suy ra mọi người vẽ mask đều là bác sĩ da liễu. Số mask thực tế hơi khác đúng ba lần số ảnh. Nghiên cứu này dùng nguyên mask đã cung cấp và không thực hiện một đợt vẽ nhãn mới; quy tắc biến đổi mask trong archive trước đó vẫn chưa xác minh.
+Quy trình công bố của DermaVQA-DAS dùng một nhóm bốn medical annotators để cung cấp ba mask cho mỗi ảnh, đánh dấu vùng vấn đề có liên quan lâm sàng [12](https://arxiv.org/html/2512.24340v2). Hai bác sĩ da liễu thiết kế schema DAS; không suy ra mọi người vẽ mask đều là bác sĩ da liễu. Số mask thực tế hơi khác đúng ba lần số ảnh. Nghiên cứu này dùng nguyên mask đã cung cấp và không thực hiện một đợt vẽ nhãn mới; quy tắc biến đổi mask trong archive trước đó vẫn chưa xác minh.
 
 '''+text[old_end:]
     leak = '''Kiểm tra bổ sung duyệt đủ 1.031.223 cặp ảnh xuyên split, với điều kiện đồng thời pHash không quá 6 bit khác và dHash không quá 8 bit khác; không có ứng viên tại cặp ngưỡng này. Không có nhóm byte trùng hoặc encounter trùng xuyên tập. Các ngưỡng chỉ dùng tìm ứng viên gần trùng và không chứng minh mọi biến đổi ảnh đã được loại trừ. Encounter chưa phải bệnh nhân đã được xác minh. Dữ liệu gốc và 28 nhóm trùng nội bộ được giữ nguyên để tái lập.'''
@@ -155,8 +163,8 @@ Quy trình công bố của DermaVQA-DAS dùng một nhóm bốn medical annotat
     compact = compact.replace('| Tham số |', '<!-- table: Cấu hình huấn luyện và lựa chọn trên validation -->\n\n| Tham số |', 1)
     compact = compact.replace('[U-Net](https://arxiv.org/1505.04597)', '[2](https://arxiv.org/abs/1505.04597)')
     compact = compact.replace('[U-Net](https://arxiv.org/abs/1505.04597)', '[2](https://arxiv.org/abs/1505.04597)')
-    compact = compact.replace('[Group Normalization](https://arxiv.org/abs/1803.08494)', 'Group Normalization [10](https://arxiv.org/abs/1803.08494)')
-    compact = compact.replace('[V-Net](https://arxiv.org/abs/1606.04797)', 'V-Net [11](https://arxiv.org/abs/1606.04797)')
+    compact = compact.replace('[Group Normalization](https://arxiv.org/abs/1803.08494)', 'Group Normalization [9](https://arxiv.org/abs/1803.08494)')
+    compact = compact.replace('[V-Net](https://arxiv.org/abs/1606.04797)', 'V-Net [10](https://arxiv.org/abs/1606.04797)')
     text = text.replace('## 5. Thiết lập thực nghiệm', compact+'\n\n## 5. Thiết lập thực nghiệm', 1)
     text = text.replace('không thực hiện một thí nghiệm U-Net độc lập và không đưa điểm số từ bài báo vào bảng so sánh cục bộ.',
                         'bổ sung một biến thể Compact U-Net được khởi tạo ngẫu nhiên cho thí nghiệm có kiểm soát; không đưa điểm số từ bài báo vào bảng so sánh cục bộ.')
@@ -267,22 +275,23 @@ Hướng phát triển là xác minh quy trình tạo mask, đánh giá trên d�
         # Preserve the original chapter title if its wording differs.
         marker = re.search(r'(?m)^## 6\..*$', text)
         text = text[:marker.start()]+analysis_methods+'\n\n'+text[marker.start():]
-    text = re.sub(r'8\. W\.-w\. Yim.*?(?=\n\n|$)',
-                  '8. W.-w. Yim và ban tổ chức. *ImageCLEF-MAGIC-2025 task resources and evaluation code*. [Kho mã nguồn chính thức](https://github.com/wyim/ImageCLEF-MAGIC-2025). Ảnh nguồn được đối chiếu bằng bản kê chính thức; các giới hạn về mask và checkpoint được nêu ở Chương 3.', text, flags=re.S)
+    text = re.sub(r'7\. W\.-w\. Yim.*?(?=\n\n|$)',
+                  '7. W.-w. Yim và ban tổ chức. *ImageCLEF-MAGIC-2025 task resources and evaluation code*. [Kho mã nguồn chính thức](https://github.com/wyim/ImageCLEF-MAGIC-2025). Ảnh nguồn được đối chiếu bằng bản kê chính thức; các giới hạn về mask và checkpoint được nêu ở Chương 3.', text, flags=re.S)
     tail = text.find('\nNguồn ứng viên đã được đối chiếu')
     if tail != -1:text = text[:tail]
     text += '''
-9. Ban tổ chức DermaVQA. *Kho ảnh nguồn images_final.zip*. [OSF](https://osf.io/p8bfu). Bản kê ZIP và metadata query được đối chiếu ngày 19/11/2026; hash và revision lưu trong bằng chứng provenance.
-10. Y. Wu và K. He (2018). *Group Normalization*. [arXiv:1803.08494](https://arxiv.org/abs/1803.08494).
-11. F. Milletari, N. Navab và S.-A. Ahmadi (2016). *V-Net Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation*. [arXiv:1606.04797](https://arxiv.org/abs/1606.04797).
-12. ISIC. *ISIC 2018 Challenge datasets*. [Trang dữ liệu chính thức](https://challenge.isic-archive.com/data/#2018). Dữ liệu Task 1 validation dùng như stress test ngoài nguồn, ảnh và nhãn có manifest hash.
-13. W.-w. Yim và cộng sự (2025, cập nhật 2026). *DermaVQA-DAS: Dermatology Assessment Schema (DAS) & Datasets for Closed-Ended Question Answering & Segmentation in Patient-Generated Dermatology Images*. [arXiv:2512.24340v2](https://arxiv.org/html/2512.24340v2), mục 2 và bảng 3; đối chiếu ngày 19/11/2026.
+8. Ban tổ chức DermaVQA. *Kho ảnh nguồn images_final.zip*. [OSF](https://osf.io/p8bfu). Bản kê ZIP và metadata query được đối chiếu ngày 19/11/2026; hash và revision lưu trong bằng chứng provenance.
+9. Y. Wu và K. He (2018). *Group Normalization*. [arXiv:1803.08494](https://arxiv.org/abs/1803.08494).
+10. F. Milletari, N. Navab và S.-A. Ahmadi (2016). *V-Net Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation*. [arXiv:1606.04797](https://arxiv.org/abs/1606.04797).
+11. ISIC. *ISIC 2018 Challenge datasets*. [Trang dữ liệu chính thức](https://challenge.isic-archive.com/data/#2018). Dữ liệu Task 1 validation dùng như stress test ngoài nguồn, ảnh và nhãn có manifest hash.
+12. W.-w. Yim và cộng sự (2025, cập nhật 2026). *DermaVQA-DAS: Dermatology Assessment Schema (DAS) & Datasets for Closed-Ended Question Answering & Segmentation in Patient-Generated Dermatology Images*. [arXiv:2512.24340v2](https://arxiv.org/html/2512.24340v2), mục 2 và bảng 3; đối chiếu ngày 19/11/2026.
 '''
     assert all(re.search(rf'(?m)^## {number}\. ',text) for number in range(1,10))
-    path = ROOT/'docs/report-completion.md'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding='utf-8')
     receipts['generated_source_sha256'] = sha(path)
-    (ROOT/'output/completion/report-source-manifest.json').write_text(json.dumps(receipts,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    manifest_path.write_text(json.dumps(receipts,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     print(json.dumps({'source':str(path),'draft':args.draft,'characters':len(text)},ensure_ascii=True))
 
 
@@ -294,4 +303,5 @@ if __name__ == '__main__':
     parser.add_argument('--external-dir',type=Path)
     parser.add_argument('--external-analysis-dir',type=Path)
     parser.add_argument('--case-dir',type=Path)
+    parser.add_argument('--output',type=Path,help='Write a separate Markdown draft without replacing the edited final report')
     prepare(parser.parse_args())

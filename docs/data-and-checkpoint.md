@@ -16,7 +16,7 @@
 
 Đã đối chiếu danh mục ZIP ảnh gốc, metadata query và ánh xạ encounter ở revision cố định: **train + test cục bộ bằng đúng toàn bộ 2.474 ID ảnh train nguồn**, validation cục bộ bằng đúng 157 ID validation nguồn. Không có ID thuộc 314 ảnh test chính thức trong dữ liệu cục bộ. Cả 2.631 tệp ảnh khớp kích thước và CRC32 của thành viên ZIP nguồn; CRC32 không thay thế kiểm chứng SHA-256 mật mã cho từng ảnh. Vì vậy, 295 ảnh test là cách chia nội bộ từ train nguồn, không phải test của leaderboard. [Bằng chứng, URL và giới hạn](data-provenance-verified.md#confirmed-source-split-membership-of-the-local-test-set) mô tả phép ghép và bản kê lưu ngoài Git.
 
-Chưa xác minh cách nhiều mask gốc được biến đổi thành một mask train/validation cục bộ. Giấy phép kho DermaVQA 2024 khai báo CC BY 4.0; điều đó chưa xác định mọi điều kiện của mask segmentation năm 2025 hoặc checkpoint. Repo code không phân phối dữ liệu ảnh.
+Chưa xác minh cách nhiều mask gốc được biến đổi thành một mask train/validation cục bộ. Giấy phép kho DermaVQA 2024 khai báo CC BY 4.0; điều đó chưa xác định mọi điều kiện của mask segmentation năm 2025 hoặc checkpoint. Bản mã nguồn chỉ kèm ảnh mẫu ISIC đã ghi nguồn trong README.
 
 ## Bảng Segmentation Task Results
 
@@ -43,6 +43,6 @@ Tên các lần nộp là bằng chứng về đội và hệ thống được l
 | Cách phân phối | Release asset tại tag `checkpoint-v1` |
 | Đường dẫn sau khi tải | `data/TransUNet_R50_ViT_B_16_all_best_model.pth` |
 
-Xem [manifest máy đọc được](../models/transunet-checkpoint.json) và [hướng dẫn tải](../README.md#chuẩn-bị-dữ-liệu-và-mô-hình). Asset đã phát hành tại [checkpoint-v1](https://github.com/Whats-up-pro/cs406-segmentation-lab/releases/tag/checkpoint-v1); kích thước và SHA-256 phía GitHub khớp tệp gốc. File có thể nạp khớp 409 tensor với kiến trúc đã triển khai. Nguồn huấn luyện, chuẩn hóa gốc và test exposure vẫn chưa được tác giả xác nhận. Việc test cục bộ lấy từ train nguồn làm giới hạn này đặc biệt quan trọng, nhưng không chứng minh checkpoint thực sự đã học các ảnh đó. Compact U-Net học từ đầu là thí nghiệm riêng có lịch sử kiểm tra được.
+Xem [manifest máy đọc được](../models/transunet-checkpoint.json) và [hướng dẫn tải](reproduction.md#dữ-liệu-và-trọng-số). Asset đã phát hành tại [checkpoint-v1](https://github.com/Whats-up-pro/cs406-segmentation-lab/releases/tag/checkpoint-v1); kích thước và SHA-256 phía GitHub khớp tệp gốc. File có thể nạp khớp 409 tensor với kiến trúc đã triển khai. Nguồn huấn luyện, chuẩn hóa gốc và test exposure vẫn chưa được tác giả xác nhận. Việc test cục bộ lấy từ train nguồn làm giới hạn này đặc biệt quan trọng, nhưng không chứng minh checkpoint thực sự đã học các ảnh đó. Compact U-Net học từ đầu là thí nghiệm riêng có lịch sử kiểm tra được.
 
 Giấy phép Apache-2.0 trong `third_party/TransUNet` áp dụng cho mã kiến trúc được sử dụng lại. Điều kiện sử dụng dataset và trọng số là các thông tin riêng từ người cung cấp tài nguyên.

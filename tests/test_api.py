@@ -61,6 +61,21 @@ def test_search_pagination_and_missing_masks(client):
     assert client.get('/api/samples?split=test&q=absent').json()['items'] == []
 
 
+@pytest.mark.parametrize('model', ['compact_unet', 'ege_unet', 'unet2015'])
+def test_architecture_prediction_applies_frozen_or_requested_threshold(client, monkeypatch, model):
+    import backend.main as api
+    import backend.trained_architectures as trained
+
+    monkeypatch.setattr(api, 'trained_status', lambda name: {'inference_ready': True, 'threshold': .35})
+    monkeypatch.setattr(trained, 'predict_trained', lambda image, name: np.full((image.height, image.width), .4))
+    url = f'/api/predict?method={model}&split=test&sample_id=IMG_ENC00010_00001'
+    for query, threshold, coverage in [('', .35, 100), ('&threshold=0.5', .5, 0)]:
+        response = client.post(url + query)
+        assert response.status_code == 200
+        result = response.json()
+        assert (result['method'], result['threshold'], result['coverage']) == (model, threshold, coverage)
+
+
 def test_discovers_annotations_without_assuming_ann0(client):
     info = client.get('/api/samples/test/IMG_ENC00010_00001').json()
     assert info['width'] == 4 and info['height'] == 2

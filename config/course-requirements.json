@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "automatic_grade": false,
-  "updated": "2026-11-19",
+  "updated": "2026-12-18",
   "reference": {
     "root": "project",
     "path": "CS406_Yeu_cau_do_an_Xu_ly_anh_va_Ung_dung.docx",
@@ -30,7 +30,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -88,7 +88,7 @@
         },
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -150,7 +150,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "repo",
@@ -168,7 +168,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -182,7 +182,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "repo",
@@ -280,7 +280,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "project",
@@ -492,7 +492,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "project",
@@ -528,7 +528,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "project",
@@ -635,7 +635,7 @@
         },
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -806,7 +806,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "repo",
@@ -824,11 +824,15 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense_Guide.md"
+          "path": "deliverables/CS406_Script.pdf"
+        },
+        {
+          "root": "project",
+          "path": "deliverables/CS406_QA.pdf"
         }
       ]
     },
@@ -901,7 +905,7 @@
         },
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -1006,15 +1010,11 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         },
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Report.docx"
-        },
-        {
-          "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Report.pdf"
+          "path": "deliverables/CS406_Report.docx"
         }
       ]
     },
@@ -1028,7 +1028,7 @@
       "evidence": [
         {
           "root": "project",
-          "path": "docs/report-completion.md"
+          "path": "deliverables/CS406_Report.pdf"
         }
       ]
     },
@@ -1209,15 +1209,19 @@
       "evidence": [
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense.pptx"
+          "path": "deliverables/CS406_Defense.pptx"
         },
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense.pdf"
+          "path": "deliverables/CS406_Defense.pdf"
         },
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense_Guide.md"
+          "path": "deliverables/CS406_Script.pdf"
+        },
+        {
+          "root": "project",
+          "path": "deliverables/CS406_QA.pdf"
         }
       ]
     },
@@ -1239,7 +1243,11 @@
         },
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense_Guide.md"
+          "path": "deliverables/CS406_Script.pdf"
+        },
+        {
+          "root": "project",
+          "path": "deliverables/CS406_QA.pdf"
         }
       ]
     },
@@ -1253,7 +1261,11 @@
       "evidence": [
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense_Guide.md"
+          "path": "deliverables/CS406_Script.pdf"
+        },
+        {
+          "root": "project",
+          "path": "deliverables/CS406_QA.pdf"
         },
         {
           "root": "project",
@@ -1332,7 +1344,11 @@
       "evidence": [
         {
           "root": "project",
-          "path": "deliverables/completion-20261119/CS406_Defense_Guide.md"
+          "path": "deliverables/CS406_Script.pdf"
+        },
+        {
+          "root": "project",
+          "path": "deliverables/CS406_QA.pdf"
         },
         {
           "root": "repo",

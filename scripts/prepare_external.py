@@ -177,7 +177,7 @@ def prepare_external(images_archive: Path, masks_archive: Path, output: Path,
 
 
 def main(argv=None) -> int:
-    default = PROJECT_ROOT.parent / 'Project/data_external/isic2018_validation'
+    default = PROJECT_ROOT / 'data_external/isic2018_validation'
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--images-archive', type=Path, default=default / 'raw/ISIC2018_Task1-2_Validation_Input.zip')
     parser.add_argument('--masks-archive', type=Path, default=default / 'raw/ISIC2018_Task1_Validation_GroundTruth.zip')

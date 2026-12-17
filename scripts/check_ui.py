@@ -100,6 +100,16 @@ async def check(url: str, output: Path, presentation=False, initial_split='test'
         await page.screenshot(path=str(output/'compact-prediction.png'), full_page=True)
         checks.append('Actual Compact U-Net inference, frozen validation threshold and original-size mask export')
 
+        for method in ('ege_unet', 'unet2015'):
+            status = summary['trained_architectures'][method]
+            await page.locator('#method-select').select_option(method)
+            await expect(page.locator('#threshold')).to_have_value(str(round(status['threshold'] * 100)))
+            await page.locator('#predict-button').click()
+            await expect(page.locator('#prediction-result')).to_be_visible(timeout=60000)
+            assert await page.locator('#dice-value').inner_text() != '—'
+            await expect(page.locator('#app-error')).to_be_hidden()
+        checks.append('EGE-UNet and U-Net 2015 inference with validation-selected thresholds')
+
         await page.locator('#sample-search').fill('this-image-does-not-exist')
         await expect(page.locator('.empty-state')).to_be_visible()
         await page.locator('#sample-search').fill('')
@@ -138,8 +148,11 @@ async def check(url: str, output: Path, presentation=False, initial_split='test'
                 await expect(page.locator('#eda-content .result-figure')).to_be_visible()
                 await page.screenshot(path=str(output / 'dataset-desktop.png'), full_page=True)
         await expect(page.locator('#experiments-content table').first).to_be_visible()
-        assert '74.6%' in await page.locator('#experiments-content').inner_text()
-        assert '34.2%' in await page.locator('#experiments-content').inner_text()
+        await expect(page.locator('#experiments-content .primary-run').first).to_contain_text('61,43%')
+        await expect(page.locator('#experiments-content .primary-run').nth(1)).to_contain_text('67,22%')
+        for link in await page.locator('#experiments-content .artifact-links a[download], #experiments-content a[href*="download=true"]').all():
+            response = await page.request.get(await link.evaluate('a => a.href'))
+            assert response.ok, response.url
         await page.screenshot(path=str(output / 'experiments-desktop.png'), full_page=True)
         checks.append('Dataset EDA chart, model/experiment navigation, actual comparison metrics and artifacts')
 

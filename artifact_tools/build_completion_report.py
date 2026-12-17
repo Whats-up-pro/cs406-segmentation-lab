@@ -264,7 +264,8 @@ def make_table(d, rows, kind):
     t.autofit=False;t.alignment=WD_TABLE_ALIGNMENT.LEFT
     if kind=='table_4_1':widths=[4.1,8.4,3.0]
     elif kind=='table_4_2':widths=[4.4,11.1]
-    elif kind=='table_7_2':widths=[5.0,5.5,2.5,2.5]
+    elif rows[0]==['Mẫu','Quy tắc chọn','Dice Compact','Dice LAB']:widths=[5.0,5.5,2.5,2.5]
+    elif rows[0][0]=='Câu hỏi' and columns==3:widths=[1.8,6.5,7.2]
     elif columns==7:widths=[4.1]+[1.9]*6
     elif columns==6:widths=[4.4]+[2.22]*5
     elif kind.startswith('table_7_'):widths=[4.9,2.55,2.55,5.5]
@@ -292,7 +293,8 @@ def make_table(d, rows, kind):
             p=cell.paragraphs[0];p.paragraph_format.first_line_indent=Cm(0);p.paragraph_format.line_spacing=1.1
             p.paragraph_format.space_after=Pt(2);p.paragraph_format.space_before=Pt(2)
             p.paragraph_format.keep_with_next=r==0
-            p.alignment=WD_ALIGN_PARAGRAPH.LEFT if c==0 or (kind=='table_7_2' and c==1) or (columns<=4 and c==columns-1 and kind.startswith('table_7_')) else WD_ALIGN_PARAGRAPH.CENTER
+            prose_column = (rows[0][0]=='Câu hỏi' and c>0) or rows[0][c] in {'Quy tắc chọn','Hiện tượng quan sát'}
+            p.alignment=WD_ALIGN_PARAGRAPH.LEFT if c==0 or prose_column else WD_ALIGN_PARAGRAPH.CENTER
             if r==0 and kind.startswith('table_7_'):value=value.replace('Dice ','Dice\n')
             font(p.add_run(value),size=12,bold=r==0)
     d.add_paragraph().paragraph_format.space_after=Pt(2)
@@ -340,7 +342,9 @@ def build(output, page_map):
             if 'key' not in b:continue
             style='FrontTitle' if b['key'] in ['summary','references'] else 'Heading '+str(b['outline'])
             p=d.add_paragraph(b['display'],style=style)
-            p.paragraph_format.page_break_before=(b['outline']==1 and b['key'] not in {'chapter_1','chapter_5'}) or b['key'] in {'heading_6_4','heading_6_5','heading_7_2'}
+            p.paragraph_format.page_break_before=(
+                (b['outline']==1 and b['key']!='chapter_1') or b['key']=='heading_6_3'
+            )
             bookmark(p,b['key'],counter);counter+=1;index.append(b)
             if b['key']=='references':references=True
         elif b['kind']=='paragraph':
@@ -353,6 +357,8 @@ def build(output, page_map):
             p=d.add_paragraph(style='CodeBlock');font(p.add_run(b['text']),size=10,name='Consolas')
         elif b['kind']=='table':
             p=d.add_paragraph(style='Caption');caption_text(p,b['display']);p.paragraph_format.keep_with_next=True
+            if b['key']=='table_5_2' and b['display'].startswith('Bảng 5.2. Công thức'):
+                p.paragraph_format.page_break_before=True
             for run in p.runs:font(run,size=12,bold=True,italic=False)
             bookmark(p,b['key'],counter);counter+=1;index.append(b)
             make_table(d,b['rows'],b['key'])
@@ -362,7 +368,11 @@ def build(output, page_map):
             p.paragraph_format.line_spacing=1;p.paragraph_format.keep_together=True
             p.paragraph_format.keep_with_next=True;p.paragraph_format.space_after=Pt(0)
             with Image.open(source) as image:ratio=image.height/image.width
-            preferred={'figure_3_1':15,'figure_7_3':14.8,'figure_7_4':13.0,'figure_7_5':13.0}.get(b['key'],WIDTH_CM)
+            preferred={
+                'figure_3_1':15.0, 'figure_6_1':11.6, 'figure_6_3':13.0, 'figure_6_4':12.0,
+                'figure_7_1':13.6, 'figure_7_2':13.6,
+                'figure_7_3':14.8, 'figure_7_4':13.0, 'figure_7_5':13.0, 'figure_8_1':14.0,
+            }.get(b['key'],WIDTH_CM)
             width=min(preferred,18/ratio)
             p.add_run().add_picture(str(source),width=Cm(width))
             p=d.add_paragraph(style='Caption');caption_text(p,b['display']);bookmark(p,b['key'],counter);counter+=1

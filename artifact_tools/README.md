@@ -12,8 +12,10 @@ $env:CS406_SOURCE_DIR = (Get-Location).Path
 `prepare_completion_report.py` chỉ tạo bản cuối khi đủ sáu run 20 epoch, chín phương pháp trên 295 ảnh local và 100 ảnh ISIC, phân tích có hash khớp và hình lỗi từ mask đã lưu. Trọng số/ngưỡng phải giống nhau giữa hai lần đánh giá. `--draft` chỉ dành cho kiểm tra bố cục riêng, không được xuất bản thành báo cáo cuối.
 
 ```powershell
-python artifact_tools/prepare_completion_report.py --evaluation-dir ../Project/results/completion/evaluation-local --analysis-dir ../Project/results/completion/analysis-local --external-dir ../Project/results/completion/evaluation-isic --external-analysis-dir ../Project/results/completion/analysis-isic --case-dir ../Project/results/completion/cases-local
+python artifact_tools/prepare_completion_report.py --evaluation-dir ../Project/results/completion/evaluation-local --analysis-dir ../Project/results/completion/analysis-local --external-dir ../Project/results/completion/evaluation-isic --external-analysis-dir ../Project/results/completion/analysis-isic --case-dir ../Project/results/completion/cases-local --output ../Project/output/completion/report-generated.md
 ```
+
+Gói nộp dùng bản đã biên tập tại `Project/docs/report-completion.md` để dựng Word và PDF. Lệnh trên xuất riêng bản do script tạo để đối chiếu khi cần.
 
 `build_completion_report.py` dùng `python-docx` để dựng Word. `package_completion_report.py` dùng bộ document runtime để render DOCX thật, lặp tới khi số trang mục lục ổn định, rồi thêm điều hướng PDF. `render_report.mjs` và `artifact_runtime_compat.mjs` là cầu nối tới runtime và font hệ thống, không sửa thư viện được quản lý.
 

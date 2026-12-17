@@ -1,145 +1,115 @@
-# Segmentation Lab · CS406
+# Segmentation Lab
 
-Ứng dụng local phục vụ đồ án Xử lý ảnh và Ứng dụng: khám phá ảnh và nhãn, phân đoạn nhị phân bằng LAB–Otsu, Logistic pixel, Compact U-Net hoặc TransUNet, rồi đối chiếu dự đoán với nhãn tham chiếu.
+So sánh sáu phương pháp phân đoạn ảnh da liễu trên máy cá nhân. Tải ảnh RGB lên, xem vùng dự đoán, đối chiếu từng pixel với nhãn tham chiếu và xuất mặt nạ PNG ở kích thước gốc.
 
-Repo này chứa mã backend, frontend, huấn luyện, đánh giá, EDA và kiểm thử. Checkpoint TransUNet được quản lý qua GitHub Releases; dataset, kết quả thực nghiệm, báo cáo và slide được quản lý riêng.
+[Chạy thử](#quick-start) · [Kết quả](#kết-quả) · [Dữ liệu và trọng số](docs/reproduction.md) · [Thí nghiệm](docs/experiments-completion.md) · [Kiểm thử](#kiểm-thử)
 
-Sáu lượt huấn luyện Compact U-Net hoàn tất đủ 20 epoch. Trên 295 ảnh test cục bộ, cấu hình chính đạt Dice **0,6143** và LAB–Otsu đạt **0,4435**. Trên 100 ảnh ISIC 2018 validation, hai phương pháp lần lượt đạt **0,6722** và **0,6905**. Gói nộp chứa trọng số, điểm từng ảnh, cấu hình ablation, kết quả ba seed, báo cáo và slide. [Thiết kế và giao thức đánh giá](docs/experiments-completion.md).
+<p align="center">
+  <img src="docs/assets/segmentation-lab.png" width="510" alt="Giao diện Segmentation Lab hiển thị lớp phủ xanh của LAB–Otsu trên ảnh soi da ISIC_0012643">
+</p>
+
+*LAB–Otsu trên [ảnh mẫu ISIC_0012643](examples/ISIC_0012643.jpg). Vùng xanh là dự đoán của thuật toán. Bạn có thể chạy lại ví dụ này trên CPU mà không cần tải trọng số.*
 
 ## Quick start
 
-Cần Python 3.11 trở lên. Chạy các lệnh sau tại thư mục repo trong PowerShell:
+Cần **Python 3.11 trở lên**. Mở terminal tại thư mục chứa README. Giao diện dùng HTML, CSS và JavaScript thuần, không cần cài Node.js để chạy ứng dụng.
+
+Nếu bắt đầu từ GitHub, tải mã nguồn hoặc chạy lệnh sau.
+
+```bash
+git clone https://github.com/Whats-up-pro/cs406-segmentation-lab.git
+cd cs406-segmentation-lab
+```
+
+**Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Expected output: `Uvicorn running on http://127.0.0.1:8000`.
+<details>
+<summary>Linux và macOS</summary>
 
-Mở **http://127.0.0.1:8000**. Có thể tải ảnh lên và chạy phương pháp LAB–Otsu mà không cần trọng số học sâu. Ảnh tải lên không có nhãn sẽ không hiện điểm đánh giá. Tài liệu API ở **http://127.0.0.1:8000/docs**.
-
-Sau khi cài thư viện, cũng có thể khởi động bằng `./start.ps1`.
-
-## Chuẩn bị dữ liệu và mô hình
-
-Nguồn tham khảo gồm [DermaVQA](https://github.com/velvinnn/DermaVQA), [DermaVQA-DAS / MEDIQA-MAGIC 2025](https://www.imageclef.org/2025/medical/mediqa) và [tài nguyên, mã đánh giá năm 2025](https://github.com/wyim/ImageCLEF-MAGIC-2025). Chi tiết về phiên bản dữ liệu và nguồn gốc trọng số nằm trong [ghi chú nguồn](docs/data-and-checkpoint.md). Lấy bản dữ liệu đã chuẩn bị từ người cung cấp tài nguyên đồ án, sau đó đặt vào cấu trúc sau:
-
-```text
-data/
-  imagesTrain/       labelsTrain/
-  imagesValid/       labelsValid/
-  imagesTest/        labelsTest/
-  TransUNet_R50_ViT_B_16_all_best_model.pth
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Ảnh train/validation ghép với mask TIFF theo cùng tên gốc. Nhãn test có hậu tố `_mask_annN`; ứng dụng hỗ trợ từng annotation hoặc mặt nạ đồng thuận theo đa số nghiêm ngặt, hòa phiếu là nền. Pixel khác 0 được hiểu là foreground.
+</details>
 
-Để dùng TransUNet, cài thêm PyTorch:
+1. Mở [ứng dụng](http://127.0.0.1:8000), chọn **Tải ảnh lên** và mở `examples/ISIC_0012643.jpg`.
+2. Giữ **Baseline · LAB + Otsu**, bấm **Chạy phân đoạn** rồi chuyển giữa **Ảnh gốc**, **Lớp phủ** và **Mask**.
+3. Chọn **Tải mask PNG**. Kết quả là ảnh đen trắng **1.024 × 768 pixel**, vùng dự đoán chiếm 21,2% diện tích. Ảnh tải lên không có nhãn nên ô Dice và IoU hiển thị dấu gạch ngang.
+
+Khi đã có môi trường, chạy lại bằng `.\start.ps1` trên Windows. Xem [hướng dẫn cài mô hình và huấn luyện](docs/reproduction.md) để bật thêm phương pháp.
+
+<details>
+<summary>Thử API từ cửa sổ PowerShell thứ hai</summary>
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -r requirements-ml.txt
+$uri = 'http://127.0.0.1:8000/api/predict?method=baseline'
+$result = Invoke-RestMethod -Method Post -Uri $uri -InFile 'examples/ISIC_0012643.jpg' -ContentType 'image/jpeg'
+$result | Select-Object method, width, height, coverage, metrics
 ```
 
-Checkpoint đã được phát hành, kích thước **421.301.094 byte**; thông tin kiểm chứng nằm trong [manifest mô hình](models/transunet-checkpoint.json). Tải từ [GitHub Releases](https://github.com/Whats-up-pro/cs406-segmentation-lab/releases/tag/checkpoint-v1) bằng GitHub CLI:
+Gửi trực tiếp nội dung ảnh trong thân yêu cầu. Trường `mask` là PNG mã hóa theo dạng Data URL, `coverage` là phần trăm diện tích dự đoán. Với ảnh có nhãn trong bộ dữ liệu, truyền `split=test&sample_id=IMG_ENC00001_00001&annotation=consensus` thay cho nội dung ảnh. [OpenAPI](http://127.0.0.1:8000/docs) mô tả các lựa chọn khác.
 
-```powershell
-New-Item -ItemType Directory -Force -Path data | Out-Null
-gh release download checkpoint-v1 --repo Whats-up-pro/cs406-segmentation-lab --pattern TransUNet_R50_ViT_B_16_all_best_model.pth --dir data
-Get-FileHash -Algorithm SHA256 data/TransUNet_R50_ViT_B_16_all_best_model.pth
-```
+</details>
 
-SHA-256 cần khớp `6df81c63fab9936d8d90e79bfea0264c11516e82d981c70ab62c89758793a508`. Có thể dùng biến môi trường `TRANSUNET_CHECKPOINT` để chỉ định đường dẫn khác. `TRANSUNET_DEVICE` nhận `auto`, `cpu` hoặc `cuda`; `TRANSUNET_CPU_THREADS` mặc định là 4.
+## Kết quả
 
-Logistic pixel dùng model tại `results/pixel_classifier/model.json`. Tạo model bằng lệnh huấn luyện bên dưới, hoặc lấy model đã học từ người cung cấp tài nguyên. Khi chưa có trọng số, chọn LAB–Otsu trong demo.
+**Compact U-Net đạt Dice 61,43% trên 295 ảnh nội bộ**, cao hơn LAB–Otsu 17,07 điểm phần trăm. Trên 100 ảnh soi da ISIC, Compact thấp hơn 1,84 điểm. Khoảng bootstrap 95% trên ISIC từ −5,58 đến +1,88 điểm chứa 0, nên chưa đủ bằng chứng để kết luận phương pháp nào tốt hơn trên nguồn ảnh này.
 
-Có thể dùng dữ liệu và kết quả ở thư mục khác mà không sao chép vào repo:
+| Phương pháp | Cách tạo dự đoán | Dice nội bộ | IoU nội bộ | Dice ISIC | IoU ISIC |
+| --- | --- | ---: | ---: | ---: | ---: |
+| LAB–Otsu | Ngưỡng màu và hình thái học | 44,35% | 33,99% | 69,05% | 57,74% |
+| Logistic theo pixel | 10 đặc trưng màu và kết cấu | 34,16% | 24,95% | 40,92% | 28,73% |
+| EGE-UNet | Học từ đầu | 55,11% | 42,80% | 52,78% | 40,47% |
+| U-Net 2015 | Học từ đầu | 46,09% | 34,91% | 31,51% | 21,43% |
+| **Compact U-Net** | **Cấu hình chính, seed 406** | **61,43%** | **49,19%** | **67,22%** | **54,88%** |
+| TransUNet R50–ViT-B/16 | Trọng số tham khảo | 74,55% | 64,36% | 77,79% | 66,48% |
 
-```powershell
-$env:SEGMENTATION_DATA_DIR = 'D:\duong-dan\Project\data'
-$env:SEGMENTATION_RESULTS_DIR = 'D:\duong-dan\Project\results'
-$env:SEGMENTATION_DELIVERABLES_DIR = 'D:\duong-dan\Project\deliverables'
-$env:PIXEL_MODEL_PATH = 'D:\duong-dan\Project\results\pixel_classifier\model.json'
-$env:COMPACT_CHECKPOINT = 'D:\duong-dan\Project\results\completion\compact\bce_dice_aug_s406\best.pth'
-```
+Mỗi ảnh có trọng số bằng nhau. Nhóm chấm ở **256 × 256** và tính chênh lệch trước khi làm tròn. Với nhiều bản chú thích, một pixel thuộc vùng đích khi hơn nửa số bản chọn nó. Demo chấm ở độ phân giải gốc. Lịch sử huấn luyện của TransUNet chưa xác minh nên chênh lệch điểm không tách riêng tác động của kiến trúc.
 
-Compact U-Net chỉ xuất hiện như một lựa chọn chạy được khi trọng số khớp SHA-256 trong `frozen-selection.json` nằm cùng thư mục. Ngưỡng mặc định lấy từ validation của lần huấn luyện đó.
+[Điểm của 11 cấu hình đã chạy lại](docs/benchmarks/replay.json) · [Chi phí và F1 biên](docs/benchmarks/architectures.csv) · [So sánh ghép cặp nội bộ](docs/benchmarks/paired-local.csv) · [So sánh trên ISIC](docs/benchmarks/paired-isic.csv)
 
-## Huấn luyện và đánh giá
+<details>
+<summary>Ảnh chụp thí nghiệm và cách đọc các cấu hình Compact U-Net</summary>
 
-Chạy từ thư mục repo sau khi chuẩn bị dữ liệu:
+![Bảng kết quả 295 ảnh với bốn tổ hợp hàm mất mát và tăng cường dữ liệu, ba seed của cấu hình chính và các đối chứng](docs/assets/experiments.png)
 
-```powershell
-.venv\Scripts\python.exe -m scripts.eda --data-dir data --output results/eda
-.venv\Scripts\python.exe -m scripts.train_pixel_model --data-dir data --output results/pixel_classifier --epochs 2 --seed 406
-.venv\Scripts\python.exe -m scripts.evaluate --data-dir data --method both --split test --normalization unit --per-annotation --output results/comparison_test
-New-Item -ItemType Directory -Force -Path docs | Out-Null
-.venv\Scripts\python.exe -m scripts.analyze_results --output results/analysis
-```
+Nhóm chọn cấu hình chính trước đợt chấm lại. Tại seed 406, thêm soft Dice vào BCE làm Dice tăng 2,12 điểm khi giữ nguyên ảnh và 2,36 điểm khi bật tăng cường. Ba lượt chạy cấu hình đầy đủ ở seed 406, 407 và 408 cho trung bình 62,62%, độ lệch chuẩn mẫu 1,14 điểm. [Cấu hình thí nghiệm](config/experiments/compact_ablation.json) ghi các tổ hợp cần chạy.
 
-EDA và đánh giá xuất JSON, CSV và hình vào `results/`; giao diện đọc các kết quả khi chúng có sẵn. Huấn luyện Logistic chỉ dùng train để cập nhật hệ số và validation để chọn ngưỡng trước khi đánh giá test. Chọn thư mục output mới khi chạy lại huấn luyện vì script từ chối ghi đè run cũ.
+</details>
 
-CLI fine-tuning TransUNet tách riêng khỏi inference:
+## Tái lập
 
-```powershell
-.venv\Scripts\python.exe -m scripts.train --data-dir data --output results/transunet_finetune --epochs 10 --batch-size 2 --normalization unit --device auto --seed 406
-```
+| Bạn muốn | Bắt đầu từ |
+| --- | --- |
+| Dùng dữ liệu và mô hình có sẵn | [Cấu trúc thư mục, trọng số và biến môi trường](docs/reproduction.md) |
+| Huấn luyện và so sánh các kiến trúc | [Lệnh chạy từng bước](docs/reproduction.md#huấn-luyện-và-đánh-giá) hoặc [hướng dẫn Kaggle](docs/kaggle.md) |
+| Hiểu cách chia tập và gộp nhãn | [Đối chiếu DermaVQA](docs/data-provenance-verified.md) và [quy tắc gán nhãn](docs/data-annotation.md) |
+| Kiểm tra cách tính điểm | [Dice, IoU và F1 biên](backend/metrics.py), [bootstrap theo nhóm](scripts/analyze_completion.py) |
+| Sửa ứng dụng | [API FastAPI](backend/main.py), [giao diện](frontend/), [kiểm thử](tests/) |
 
-Lệnh này khởi tạo một thí nghiệm mới từ checkpoint được cung cấp; không mô tả một lần fine-tuning đầy đủ đã hoàn tất. Huấn luyện toàn bộ mạng cần đủ bộ nhớ; xem `--help` cho chế độ `--trainable head` và các giới hạn số batch.
+Bản mã nguồn có một ảnh mẫu. Bộ dữ liệu đầy đủ, các checkpoint và tài liệu bảo vệ được quản lý riêng. Gói đồ án có đủ tài nguyên cho phép [kiểm tra lại 4.345 dự đoán](scripts/verify_benchmark.py) trên CPU.
 
-`scripts/audit_data.py` kiểm kê tên file, split và archive gốc; mặc định tìm `xulyanhungdung.zip` tại thư mục repo. Chỉ dùng bước đối chiếu archive khi có tệp này.
-
-## Thí nghiệm Compact U-Net và Kaggle
-
-Mô hình gọn được khởi tạo ngẫu nhiên, tách biệt với checkpoint TransUNet được cung cấp. [Giao thức cố định](config/experiments/compact_ablation.json) gồm bốn tổ hợp loss × augmentation ở seed 406 và tổ hợp BCE + Dice + augmentation ở seed 407, 408. Mỗi run chạy đủ 20 epoch; train cập nhật trọng số, validation chọn checkpoint và ngưỡng. Chuỗi RGB dùng chung là bilinear về 256 rồi về 128; nhãn dùng nearest neighbor. Test cục bộ đã được xem trước đợt mở rộng này, nên kết quả là benchmark hồi cứu có cấu hình đóng băng.
-
-[Hướng dẫn Kaggle](docs/kaggle.md) cung cấp notebook GPU và cách tạo gói dữ liệu riêng tư. Notebook và mã huấn luyện đã có kiểm thử; lịch sử, trọng số và chỉ số của một run chỉ được coi là kết quả sau khi run thực sự hoàn tất.
-
-```powershell
-.venv\Scripts\python.exe -m scripts.audit_leakage --data-dir data --output results/completion/leakage
-.venv\Scripts\python.exe -m scripts.run_compact_experiments --data-dir data --cache-dir results/completion/compact-cache --output results/completion/compact --device auto --epochs 20
-.venv\Scripts\python.exe -m scripts.evaluate_completion --data-dir data --runs-dir results/completion/compact --cache-dir results/completion/compact-cache --pixel-model results/pixel_classifier/model.json --output results/completion/evaluation --device auto
-.venv\Scripts\python.exe -m scripts.analyze_completion --evaluation-dir results/completion/evaluation --runs-dir results/completion/compact --output results/completion/analysis
-.venv\Scripts\python.exe -m scripts.render_completion_cases --evaluation-dir results/completion/evaluation --data-dir data --output results/completion/cases
-```
-
-Đánh giá kiểm tra manifest, lịch sử và hash trước khi mở tập test. Phân tích xuất macro/micro từ evaluator, khoảng tin cậy bootstrap ghép cặp theo encounter, ablation, biến thiên giữa seed, đường học và các ca lỗi cần xem ảnh. Encounter trong tên file chưa được xác nhận là mã bệnh nhân. [Đối chiếu nguồn đã xác minh](docs/data-provenance-verified.md) giải thích sự khác nhau giữa dữ liệu cục bộ, DermaVQA 2024 và DermaVQA-DAS 2025.
+[Phạm vi kiểm chứng và giới hạn](docs/completion-status.md) · [Các phần nhóm triển khai](docs/project-contributions.md)
 
 ## Kiểm thử
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -r requirements-dev.txt -r requirements-ml.txt
-.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt -r requirements-ml.txt
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Các test thông thường tạo dữ liệu giả trong thư mục tạm. Test suy luận bằng checkpoint thật được bật riêng khi đã có dữ liệu và trọng số:
+Các kiểm thử thông thường tạo dữ liệu tạm. [Hướng dẫn kiểm thử](docs/reproduction.md#kiểm-thử) có thêm cách chạy với trọng số thật và Chromium. [Phiên bản thư viện đã kiểm tra](requirements-windows-cpu-tested.txt) dành cho Windows x64 và Python 3.13.7.
 
-```powershell
-$env:RUN_MODEL_SMOKE = "1"
-.venv\Scripts\python.exe -m pytest tests/test_inference.py -q
-Remove-Item Env:RUN_MODEL_SMOKE
-```
+## Nguồn và phạm vi sử dụng
 
-Nếu máy có Node.js, kiểm tra cú pháp frontend bằng `node --check frontend/app.js`.
+Đồ án CS406, Xử lý ảnh và Ứng dụng. Nhóm dùng 2.179 ảnh huấn luyện, 157 ảnh xác thực và 295 ảnh kiểm tra nội bộ. Các ảnh kiểm tra này thuộc phần huấn luyện của nguồn DermaVQA và từng được khảo sát trước đợt so sánh. Điểm trong bảng là kết quả hồi cứu. Ứng dụng phục vụ nghiên cứu và học tập, chưa được thẩm định cho chẩn đoán.
 
-[Danh sách phiên bản đã kiểm tra trên Windows CPU/Python 3.13.7](requirements-windows-cpu-tested.txt) được lấy từ môi trường mới có `include-system-site-packages=false`. Môi trường này đã chạy đầy đủ bộ kiểm thử và nạp checkpoint TransUNet thật trên ảnh validation. Có thể cài bằng `.venv\Scripts\python.exe -m pip install -r requirements-windows-cpu-tested.txt`; notebook Kaggle dùng môi trường GPU sẵn có của Kaggle.
-
-## Cấu trúc mã
-
-| Thư mục | Nội dung |
-| --- | --- |
-| [backend](backend/) | FastAPI, dữ liệu, bốn bộ dự đoán và các độ đo |
-| [frontend](frontend/) | Giao diện HTML/CSS/JavaScript |
-| [scripts](scripts/) | Kiểm kê, EDA, huấn luyện và đánh giá |
-| [artifact_tools](artifact_tools/) | Dựng báo cáo, slide và hướng dẫn bảo vệ từ kết quả đã kiểm chứng |
-| [tests](tests/) | Kiểm thử bằng dữ liệu giả và smoke test tùy chọn |
-| [third_party/TransUNet](third_party/TransUNet/) | Mã nguồn tham khảo, phiên bản và giấy phép upstream |
-
-Các route trình chiếu và tải báo cáo chỉ hoạt động khi bộ tài liệu riêng đã được đặt trong `deliverables/`.
-
-## Nguồn và giới hạn
-
-Kiến trúc TransUNet được điều chỉnh từ [Beckschen/TransUNet](https://github.com/Beckschen/TransUNet), revision `02ef0010b36eb8328b5e689eadaf613602edf9b8`. Bản sao nguồn, giấy phép Apache-2.0 và mô tả thay đổi được giữ tại [NOTICE](third_party/TransUNet/NOTICE.md) và [LICENSE upstream](third_party/TransUNet/LICENSE). Giấy phép nguồn upstream không xác định quyền phân phối dataset hoặc checkpoint riêng.
-
-Đã xác minh train + test cục bộ chia lại toàn bộ 2.474 ID ảnh train của nguồn; validation giữ nguyên 157 ID. Không có ảnh thuộc 314 ID test chính thức. Cả 2.631 ảnh khớp kích thước và CRC32 của thành viên ZIP nguồn. Quy tắc hợp nhất mask train/valid, điều kiện mask segmentation và lịch sử checkpoint vẫn chưa được xác nhận đầy đủ. Chuẩn hóa TransUNet mặc định là RGB/255, chưa xác nhận là công thức huấn luyện gốc. Đồ án chưa được thẩm định sử dụng trong chẩn đoán y tế.
+Ảnh mẫu lấy từ [ISIC 2018 Task 1, validation](https://challenge.isic-archive.com/data/#2018) theo [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Tham khảo [DermaVQA-DAS](https://arxiv.org/abs/2512.24340), [tài nguyên MEDIQA-MAGIC](https://github.com/wyim/ImageCLEF-MAGIC-2025) và [ghi chú nguồn dữ liệu](docs/data-and-checkpoint.md). Mã tham khảo TransUNet có [thông báo tác quyền](third_party/TransUNet/NOTICE.md) và [giấy phép Apache 2.0](third_party/TransUNet/LICENSE) riêng. Cần đối chiếu điều kiện phân phối của từng bộ nhãn và trọng số trước khi chia sẻ.

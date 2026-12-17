@@ -32,3 +32,27 @@ def segmentation_metrics(prediction: np.ndarray, target: np.ndarray) -> dict[str
         'precision': intersection / predicted_count if predicted_count else 0.0,
         'recall': intersection / actual_count if actual_count else 0.0,
     }
+
+
+def boundary_f1(prediction: np.ndarray, target: np.ndarray, tolerance=2) -> float:
+    """Symmetric Euclidean boundary overlap with the CS406 exterior-background convention."""
+    import cv2
+
+    prediction, target = np.asarray(prediction), np.asarray(target)
+    if (prediction.ndim != 2 or prediction.shape != target.shape or not prediction.size
+            or not np.isfinite(prediction).all() or not np.isfinite(target).all()
+            or not np.isfinite(tolerance) or tolerance < 0):
+        raise ValueError('Expected finite matching 2-D masks and a nonnegative tolerance.')
+    edges = []
+    for mask in (prediction, target):
+        mask = mask.astype(bool).astype(np.uint8)
+        inner = cv2.erode(mask, np.ones((3, 3), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+        edges.append((mask != 0) & (inner == 0))
+    predicted, actual = edges
+    if not predicted.any() or not actual.any():
+        return float(not predicted.any() and not actual.any())
+    def fraction_in_range(points, reference):
+        distance = cv2.distanceTransform((~reference).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+        return float((distance[points] <= tolerance).mean())
+    precision, recall = fraction_in_range(predicted, actual), fraction_in_range(actual, predicted)
+    return 2 * precision * recall / (precision + recall) if precision + recall else 0.0

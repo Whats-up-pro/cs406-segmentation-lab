@@ -1,6 +1,6 @@
 # Thực nghiệm mở rộng CS406
 
-Giao thức này bổ sung một mô hình phân đoạn học từ đầu có lịch sử kiểm tra được, ablation loss và augmentation, nhiều seed và stress test ngoài nguồn. Sáu kết quả Compact U-Net chỉ được báo cáo sau khi có đủ lịch sử 20 epoch và manifest đóng băng. Mã chạy và kiểm thử không thay thế bằng chứng đã huấn luyện.
+Nhóm đã huấn luyện sáu cấu hình Compact U-Net, mỗi cấu hình 20 epoch, rồi đánh giá trên 295 ảnh nội bộ và 100 ảnh ISIC. [Bảng tổng hợp](completion-status.md) liên kết các kết quả kiểm tra với dữ liệu gốc của từng phép so sánh.
 
 ## Câu hỏi và đơn vị so sánh
 
@@ -73,6 +73,10 @@ Một số epoch của run CPU kéo dài qua thời gian máy tạm ngưng, nên
 
 Bộ ISIC 2018 Task 1 validation gồm 100 cặp dermoscopy/mask được tải từ nguồn chính thức và kiểm tra hash; manifest giữ vai trò nguồn là validation của ISIC, vai trò thí nghiệm là external stress test. Tham số và ngưỡng của mô hình được giữ nguyên. Ảnh dermoscopy, ranh giới tổn thương và ảnh chụp vùng quan tâm của bộ cục bộ khác nhau về modality, nội dung và quy trình chú thích. Điểm thấp hoặc cao ở đây chưa xác nhận chất lượng lâm sàng hay khả năng tổng quát trên mọi ảnh da.
 
+## So sánh kiến trúc
+
+EGE-UNet và U-Net 2015 được huấn luyện từ đầu trên cùng cách chia tập. EGE-UNet dùng giám sát phụ. U-Net 2015 dùng tích chập valid, đệm phản chiếu và huấn luyện với độ chính xác hỗn hợp trên GPU. Mỗi kiến trúc có ngưỡng riêng chọn từ tập xác thực. [Bảng chi phí](benchmarks/architectures.csv) ghi cả kích thước đầu vào và vùng đầu ra để phân biệt chênh lệch do cách xử lý biên.
+
 ## Lệnh và bằng chứng
 
-Lệnh chạy CPU/CUDA, gói Kaggle riêng tư và cấu trúc đầu ra được mô tả tại [README](../README.md) và [Kaggle](kaggle.md). Dữ liệu, checkpoint và kết quả lớn được lưu ngoài Git. Chỉ dùng bảng/đồ thị xuất từ CSV có hash khớp summary, không điền số dự kiến vào báo cáo. Khi đủ kết quả, cập nhật [tiến độ](completion-status.md) và ma trận yêu cầu bằng bằng chứng cuối.
+Xem [các lệnh huấn luyện, đánh giá và kiểm tra](reproduction.md), [hướng dẫn Kaggle](kaggle.md) và [11 cấu hình đã chạy lại](benchmarks/replay.json). Gói đầy đủ chứa lịch sử từng epoch, trọng số đã chọn, dự đoán PNG và CSV theo ảnh. Bản Git lưu bảng tổng hợp.

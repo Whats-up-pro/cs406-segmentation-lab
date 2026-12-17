@@ -18,16 +18,17 @@ from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
 from .dataset import DatasetStore, color_errors, color_mask, encode_image
-from .runtime import data_root, results_root, deliverables_root, compact_status
+from .runtime import data_root, results_root, deliverables_root
+from .trained_architectures import MODEL_IDS, trained_status
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 Split = Literal['train', 'valid', 'test']
-Method = Literal['baseline', 'transunet', 'pixel_logistic', 'compact_unet']
+Method = Literal['baseline', 'transunet', 'pixel_logistic', 'compact_unet', 'ege_unet', 'unet2015']
 Annotation = Annotated[int, Field(ge=0)] | Literal['consensus']
 
 
 def create_app(data_dir: Path | None = None) -> FastAPI:
-    application = FastAPI(title='Segmentation Studio · CS406', version='0.1.0')
+    application = FastAPI(title='Segmentation Lab · CS406', version='0.1.0')
     store = DatasetStore(data_dir or data_root(PROJECT_ROOT / 'data'))
     result_directory = results_root(PROJECT_ROOT / 'results')
     delivery_directory = deliverables_root(PROJECT_ROOT / 'deliverables')
@@ -47,7 +48,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     @application.get('/api/summary')
     def summary():
         result = store.summary()
-        result['compact_model'] = compact_status(result_directory)
+        result['trained_architectures'] = {name: trained_status(name) for name in MODEL_IDS}
+        result['compact_model'] = result['trained_architectures']['compact_unet']
+        result['presentation_ready'] = (delivery_directory / 'CS406_Presentation.html').is_file()
         if data_dir is None:
             from .inference import get_model_status
             status = get_model_status()
@@ -106,12 +109,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             elif method == 'transunet':
                 from .inference import predict_transunet
                 probability = predict_transunet(image, normalization=normalization)
-            elif method == 'compact_unet':
-                status = compact_status(result_directory)
-                if not status['inference_ready']:
-                    raise FileNotFoundError(status['error'] or 'Compact U-Net chưa có trọng số và cấu hình đã chốt.')
-                from .compact_model import predict_compact
-                probability = predict_compact(image, checkpoint=Path(status['checkpoint_path']))
+            elif method in MODEL_IDS:
+                from .trained_architectures import predict_trained
+                probability = predict_trained(image, method)
             else:
                 from .pixel_model import predict_pixel_model
                 probability = predict_pixel_model(image)
@@ -125,7 +125,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 error_image = color_errors(np.asarray(binary) > 0, np.asarray(reference) > 0)
                 errors = 'data:image/png;base64,' + b64encode(encode_image(error_image, 1400)).decode()
             return {
-                'method': method, 'threshold': threshold, 'normalization': 'unit' if method == 'compact_unet' else normalization,
+                'method': method, 'threshold': threshold, 'normalization': normalization if method == 'transunet' else 'unit',
                 'width': image.width, 'height': image.height,
                 'elapsed_ms': round((perf_counter() - started) * 1000),
                 'coverage': round(float(np.asarray(binary).mean()) / 255 * 100, 2),
@@ -144,12 +144,16 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                       normalization: Literal['unit', 'imagenet'] = 'unit',
                       split: Split = 'test', sample_id: str | None = None,
                       annotation: Annotation = 0):
-        if threshold is None:
+        if method in MODEL_IDS:
+            status = trained_status(method)
+            if not status['inference_ready']:
+                raise HTTPException(503, status.get('error') or 'Thiếu PyTorch hoặc trọng số đã chốt trên tập xác thực.')
+            if threshold is None:
+                threshold = status['threshold']
+        elif threshold is None:
             if method == 'pixel_logistic':
                 from .pixel_model import pixel_model_status
                 threshold = pixel_model_status().get('threshold') or .5
-            elif method == 'compact_unet':
-                threshold = compact_status(result_directory).get('threshold') or .5
             else:
                 threshold = .5
         reference = None
@@ -179,10 +183,12 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     def experiments():
         reports = []
         for path in sorted(result_directory.glob('**/*summary*.json')):
-            if path.parent.name == 'eda':
+            if path.parent.name == 'eda' or path.name != 'summary.json':
                 continue
             try:
                 data = json.loads(path.read_text(encoding='utf-8'))
+                if not isinstance(data, dict):
+                    continue
                 if data.get('method') == 'pixel_logistic' and 'consensus' in data:
                     data = {**data, 'split': 'test', 'requested_images': data['images'], 'limited_run': False,
                             'failures': [], 'methods': {'pixel_logistic': {'sample_count': data['images'], 'macro': data['consensus']}},
@@ -190,7 +196,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                                          'evaluation_size': 256, 'training': 'train only, validation-selected threshold'}}
                 if isinstance(data.get('methods'), dict):
                     relative = str(path.relative_to(result_directory)).replace('\\', '/')
-                    reports.append({'file': 'results/' + relative, 'data': data})
+                    reports.append({'file': 'results/' + relative, 'data': data,
+                                    'csv_ready': (path.parent / 'per_image.csv').is_file()})
             except (OSError, ValueError):
                 continue
         audit_path = result_directory / 'data_audit.json'
@@ -205,7 +212,10 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         reports.sort(key=priority)
         analysis_path = result_directory / 'analysis/summary.json'
         analysis = json.loads(analysis_path.read_text(encoding='utf-8')) if analysis_path.exists() else None
-        return {'reports': reports, 'audit': audit, 'eda': eda, 'analysis': analysis}
+        directory = result_directory / 'architecture-comparison'
+        ready = all((directory / f).is_file() for f in ('comparison.csv', 'so-sanh-kien-truc.png'))
+        return {'reports': reports, 'audit': audit, 'eda': eda, 'analysis': analysis,
+                'architecture_comparison_ready': ready}
 
     @application.get('/api/results/{run_name:path}/{file_name}')
     def result_file(run_name: str, file_name: str, download: bool = False):
@@ -215,6 +225,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                    'paired_dice.png', 'macro_comparison.png', 'foreground_strata.png', 'agreement_strata.png',
                    'paired_images.csv', 'foreground_strata.csv', 'agreement_strata.csv', 'training_log.json'}
         path = (root / run_name / file_name).resolve()
+        if run_name == 'architecture-comparison':
+            allowed = {'comparison.csv', 'so-sanh-kien-truc.png'}
         if not path.is_relative_to(root) or file_name not in allowed or not path.is_file():
             raise HTTPException(404, 'Không tìm thấy file kết quả.')
         return FileResponse(path, filename=path.name if download else None)
@@ -236,7 +248,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
     @application.get('/api/deliverables/{file_name}')
     def deliverable(file_name: str):
-        allowed = {'CS406_Report.docx', 'CS406_Report.pdf', 'CS406_Defense.pptx', 'CS406_Defense.pdf'}
+        allowed = {'CS406_Report.docx', 'CS406_Report.pdf', 'CS406_Defense.pptx', 'CS406_Defense.pdf',
+                   'CS406_Script.pdf', 'CS406_QA.pdf'}
         path = delivery_directory / file_name
         if file_name not in allowed or not path.is_file():
             raise HTTPException(404, 'Không tìm thấy tài liệu yêu cầu.')

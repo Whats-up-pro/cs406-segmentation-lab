@@ -171,8 +171,8 @@ def write_audit(report: dict, output: Path, contact_sheet_limit: int = 30) -> No
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', type=Path, default=PROJECT_ROOT.parent / 'Project/data')
-    parser.add_argument('--output', type=Path, default=PROJECT_ROOT.parent / 'Project/results/completion/leakage')
+    parser.add_argument('--data-dir', type=Path, default=PROJECT_ROOT / 'data')
+    parser.add_argument('--output', type=Path, default=PROJECT_ROOT / 'results/completion/leakage')
     parser.add_argument('--phash-threshold', type=int, default=6)
     parser.add_argument('--dhash-threshold', type=int, default=8)
     parser.add_argument('--contact-sheet-limit', type=int, default=30)
